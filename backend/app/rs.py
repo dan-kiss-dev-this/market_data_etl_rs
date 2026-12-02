@@ -8,6 +8,8 @@ LOOKBACKS = (63, 126, 189, 252)  # trading days: ~3, 6, 9, 12 months
 WEIGHTS = (0.4, 0.2, 0.2, 0.2)
 MIN_BARS = LOOKBACKS[-1] + 1
 NEW_HIGH_WINDOW = 252
+VOLUME_WINDOW = 50
+HIGH_VOLUME_MULTIPLE = 1.4  # a day above 1.4x the 50-day average volume is High volume
 
 Closes = Sequence[float | None]
 
@@ -62,6 +64,13 @@ def period_returns(closes: Closes, i: int) -> dict | None:
     if i < 252:
         return None
     return {"ret_3m": closes[i] / closes[i - 63] - 1, "ret_12m": closes[i] / closes[i - 252] - 1}
+
+
+def avg_volume_50d(volumes: Sequence[float], i: int) -> float | None:
+    """Average volume of the 50 bars before index i (i itself is left out); None without 50 of them."""
+    if i < VOLUME_WINDOW:
+        return None
+    return sum(volumes[i - VOLUME_WINDOW : i]) / VOLUME_WINDOW
 
 
 def compute_ratings(dates: Sequence[str], benchmark: Closes, closes_by_ticker: Mapping[str, Closes]) -> list[dict]:

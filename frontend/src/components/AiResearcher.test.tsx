@@ -32,6 +32,7 @@ const blurb: Blurb = {
   },
   headlines: [{ date: '2026-11-05', title: 'Nvidia beats and raises', publisher: 'Reuters', url: 'https://example.com/a' }],
   market: { date: '2026-11-12', status: 'Normal market', breadth: 0.69 },
+  high_volume: 13_440_000,
 }
 
 test('names the selected company while looking up its Blurb', () => {
@@ -69,6 +70,26 @@ test('shows the Blurb with the Market condition and cited sources', async () => 
   expect(screen.getByText('Online')).toBeTruthy()
   expect(await screen.findByText('5 of 5 messages left today')).toBeTruthy()
   expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement).disabled).toBe(false)
+})
+
+test('shows the High volume threshold after Breadth', async () => {
+  vi.spyOn(api, 'blurb').mockResolvedValue(blurb)
+  renderWithQueries(<AiResearcher ticker="NVDA" name="Nvidia Corp." />)
+  fireEvent.click(screen.getByRole('button', { name: 'AI Researcher' }))
+
+  await screen.findByText('GPUs for AI data centers.')
+  const badge = screen.getByRole('status').querySelector('.market-badge')!
+  expect(badge.textContent).toContain('Breadth 69% · High volume > 13.4M')
+  expect(screen.getByTitle('Volume above 1.4× the average of the 50 trading days before 2026-11-12')).toBeTruthy()
+})
+
+test('shows High volume N/A when there is no 50-day average', async () => {
+  vi.spyOn(api, 'blurb').mockResolvedValue({ ...blurb, high_volume: null })
+  renderWithQueries(<AiResearcher ticker="NVDA" name="Nvidia Corp." />)
+  fireEvent.click(screen.getByRole('button', { name: 'AI Researcher' }))
+
+  await screen.findByText('GPUs for AI data centers.')
+  expect(screen.getByRole('status').querySelector('.market-badge')!.textContent).toContain('High volume N/A')
 })
 
 test('ends the Blurb with a definition of the Market condition', async () => {

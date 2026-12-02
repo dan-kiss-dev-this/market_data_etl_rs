@@ -56,6 +56,10 @@ _Avoid_: Downtrend, bear market, correction
 The share of S&P 500 companies whose latest close is above their own 50-day average. Companies with fewer than 50 closes are left out. It is shown next to the Market condition for context only and does not decide it.
 _Avoid_: Market breadth, participation, advance-decline
 
+**50-day average volume**:
+A ticker's average daily share volume over the 50 trading days before the rated date, leaving out the rated date itself. It's shown as 50DayVol in the leaders table, and 1.4 times it is the High volume threshold in the AI Researcher.
+_Avoid_: ADV, avg volume
+
 **2-year high close**:
 A ticker's highest daily close in the stored history, which goes back about 2 years, with its date. In chat it answers "all-time high" and "past year high" questions, and the reply says it covers only the last 2 years.
 _Avoid_: All-time high, ATH

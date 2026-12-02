@@ -34,7 +34,7 @@ const status: Status = {
   benchmark: 'SPY',
 }
 
-const spy: Benchmark = { ticker: 'SPY', name: 'SPDR S&P 500 ETF', date: '2026-11-10', close: 600, ret_3m: 0.04, ret_12m: 0.15 }
+const spy: Benchmark = { ticker: 'SPY', name: 'SPDR S&P 500 ETF', date: '2026-11-10', close: 600, ret_3m: 0.04, ret_12m: 0.15, vol_50d: 80_000_000 }
 
 const leader = (ticker: string): Leader => ({
   ticker,
@@ -47,6 +47,7 @@ const leader = (ticker: string): Leader => ({
   ret_12m: 0.3,
   rs_new_high: false,
   rating_change_1w: null,
+  vol_50d: 10_000_000,
 })
 
 const detail = (ticker: string): TickerDetail => ({

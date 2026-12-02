@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { Benchmark, Leader } from '../api'
+import { compactVolume } from '../format'
 
 type Props = {
   leaders: Leader[]
@@ -26,6 +27,10 @@ function Pct({ value }: { value: number }) {
       <span className="pct-whole">{pctWhole(value)}</span>
     </>
   )
+}
+
+function Volume({ value }: { value: number | null }) {
+  return value === null ? <span className="muted">N/A</span> : <>{compactVolume(value)}</>
 }
 
 function Change({ value }: { value: number | null }) {
@@ -72,7 +77,7 @@ function QuoteLink({ ticker, children }: { ticker: string; children: ReactNode }
   )
 }
 
-const COLUMNS = 7
+const COLUMNS = 8
 
 function Head() {
   return (
@@ -84,6 +89,7 @@ function Head() {
         <th className="num" title="Rating change vs. 5 trading days ago">1W</th>
         <th className="num">3M</th>
         <th className="num">12M</th>
+        <th className="num" title="Average daily volume over the 50 trading days before the rated date">50DayVol</th>
         <th className="num">Close</th>
       </tr>
     </thead>
@@ -134,6 +140,7 @@ export default function LeadersTable({ leaders, benchmark, selected, onSelect, s
                 </QuoteLink>
               </td>
               <td className="num"><Pct value={benchmark.ret_12m} /></td>
+              <td className="num"><Volume value={benchmark.vol_50d} /></td>
               <td className="num">{benchmark.close.toFixed(2)}</td>
             </tr>
           )}
@@ -166,6 +173,7 @@ export default function LeadersTable({ leaders, benchmark, selected, onSelect, s
                 </QuoteLink>
               </td>
               <td className="num"><Pct value={l.ret_12m} /></td>
+              <td className="num"><Volume value={l.vol_50d} /></td>
               <td className="num">{l.close.toFixed(2)}</td>
             </tr>
           ))}

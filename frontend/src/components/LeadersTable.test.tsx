@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { Benchmark, Leader } from '../api'
 import LeadersTable, { LeadersTableSkeleton } from './LeadersTable'
 
-function leader(ticker: string, ret3m = 0.1): Leader {
+function leader(ticker: string, ret3m = 0.1, vol50d: number | null = 12_345_678): Leader {
   return {
     ticker,
     name: `${ticker} Inc.`,
@@ -18,10 +18,11 @@ function leader(ticker: string, ret3m = 0.1): Leader {
     ret_12m: 0.3,
     rs_new_high: false,
     rating_change_1w: null,
+    vol_50d: vol50d,
   }
 }
 
-const spy: Benchmark = { ticker: 'SPY', name: 'SPDR S&P 500 ETF', date: '2026-11-26', close: 600, ret_3m: 0.042, ret_12m: 0.151 }
+const spy: Benchmark = { ticker: 'SPY', name: 'SPDR S&P 500 ETF', date: '2026-11-26', close: 600, ret_3m: 0.042, ret_12m: 0.151, vol_50d: 80_000_000 }
 
 function renderTable(leaders: Leader[], benchmark?: Benchmark) {
   const onSelect = vi.fn()
@@ -80,11 +81,11 @@ test('the skeleton keeps the real header over shimmer rows that span every colum
   const { container } = render(<LeadersTableSkeleton rows={4} />)
 
   expect([...container.querySelectorAll('th')].map((th) => th.textContent)).toEqual([
-    '#', 'Stock', 'RS Rating', '1W', '3M', '12M', 'Close',
+    '#', 'Stock', 'RS Rating', '1W', '3M', '12M', '50DayVol', 'Close',
   ])
   const cells = [...container.querySelectorAll('tbody td')]
   expect(cells).toHaveLength(4)
-  expect(cells.every((td) => td.getAttribute('colspan') === '7' && td.querySelector('.skeleton-row'))).toBe(true)
+  expect(cells.every((td) => td.getAttribute('colspan') === '8' && td.querySelector('.skeleton-row'))).toBe(true)
 })
 
 test('the SPY row sits above the Leaders with its returns and close, and no rank, rating or 1W', () => {
@@ -95,10 +96,21 @@ test('the SPY row sits above the Leaders with its returns and close, and no rank
   expect(spyRow.textContent).toContain('+4.2%')
   expect(spyRow.textContent).toContain('+15.1%')
   expect(spyRow.textContent).toContain('600.00')
+  expect(spyRow.textContent).toContain('80.0M')
   const cells = [...spyRow.querySelectorAll('td')].map((td) => td.textContent)
   expect([cells[0], cells[2], cells[3]]).toEqual(['', '–', '–'])
   // The Leaders are still numbered from 1
   expect(first.querySelector('td')?.textContent).toBe('1')
+})
+
+test('50DayVol sits between 12M and Close, shortened, with N/A when there is no average', () => {
+  renderTable([leader('NVDA'), leader('MRNA', 0.1, null)])
+  const header = screen.getByRole('columnheader', { name: '50DayVol' })
+  expect(header.getAttribute('title')).toBe('Average daily volume over the 50 trading days before the rated date')
+  const [, nvda, mrna] = screen.getAllByRole('row')
+  const cells = (row: HTMLElement) => [...row.querySelectorAll('td')].map((td) => td.textContent)
+  expect(cells(nvda).slice(-2)).toEqual(['12.3M', '50.00'])
+  expect(cells(mrna).slice(-2)).toEqual(['N/A', '50.00'])
 })
 
 test('clicking or pressing Enter on the SPY row selects SPY', () => {

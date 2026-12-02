@@ -18,6 +18,8 @@ export type Leader = {
   ret_12m: number
   rs_new_high: boolean
   rating_change_1w: number | null
+  // Average volume of the 50 trading days before the rated date; null with fewer than 50
+  vol_50d: number | null
 }
 
 // The benchmark's close and returns on the rated date, shown above the Leaders to compare with
@@ -28,6 +30,7 @@ export type Benchmark = {
   close: number
   ret_3m: number
   ret_12m: number
+  vol_50d: number | null
 }
 
 export type Point = {
@@ -73,6 +76,8 @@ export type Blurb = {
   blurb: BlurbFields
   headlines: Headline[]
   market: MarketDirection | null
+  // Volume above this is High volume: 1.4x the 50-day average on the latest rated date
+  high_volume: number | null
 }
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string }

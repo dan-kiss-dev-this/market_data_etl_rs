@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import type { BlurbFields, MarketDirection } from '../api'
+import { compactVolume } from '../format'
 import { blurbQuery } from '../queries'
 import ChatWithAI from './ChatWithAI'
 
@@ -41,7 +42,7 @@ function ChatIcon() {
   )
 }
 
-function MarketBadge({ market }: { market: MarketDirection }) {
+function MarketBadge({ market, highVolume }: { market: MarketDirection; highVolume: number | null }) {
   return (
     <p className={`market-badge ${MARKET_CLASS[market.status]}`}>
       S&amp;P 500 on {market.date}: {market.status}
@@ -51,6 +52,10 @@ function MarketBadge({ market }: { market: MarketDirection }) {
           · Breadth {Math.round(market.breadth * 100)}%
         </span>
       )}
+      <span title={`Volume above 1.4× the average of the 50 trading days before ${market.date}`}>
+        {' '}
+        · High volume {highVolume === null ? 'N/A' : `> ${compactVolume(highVolume)}`}
+      </span>
     </p>
   )
 }
@@ -95,7 +100,7 @@ export default function AiResearcher({ ticker, name }: Props) {
             {data === null && <p className="chat-bubble">No Blurb yet. Blurbs cover the top 50 by RS rating.</p>}
             {data && (
               <>
-                {data.market && <MarketBadge market={data.market} />}
+                {data.market && <MarketBadge market={data.market} highVolume={data.high_volume} />}
                 {FIELDS.map(([key, label]) => (
                   <p key={key} className="chat-bubble">
                     <strong className="blurb-label">{label}</strong>

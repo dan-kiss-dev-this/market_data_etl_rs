@@ -12,7 +12,7 @@ from app import chat_with_ai, rs
 from app.blurbs import current_blurb
 from app.chat_with_ai import Conversation, LimitReached
 from app.config import ANTHROPIC_API_KEY, BACKEND_DIR, BENCHMARK, BENCHMARK_NAME, CHAT_VISITOR_DAILY, LEADER_COUNT
-from app.db import init_schema, pool
+from app.db import Row, init_schema, pool
 
 
 @asynccontextmanager
@@ -86,7 +86,24 @@ def rs_leaders(limit: int = LEADER_COUNT, sector: str | None = None):
                LIMIT %(limit)s""",
             {"latest": latest, "prev": prev[0] if prev else None, "sector": sector, "limit": limit},
         ).fetchall()
-    return [{**dict(r), "rs_new_high": bool(r["rs_new_high"])} for r in rows]
+        vols = volume_averages(conn, [r["ticker"] for r in rows], latest)
+    return [{**dict(r), "rs_new_high": bool(r["rs_new_high"]), "vol_50d": vols[r["ticker"]]} for r in rows]
+
+
+def volume_averages(conn: psycopg.Connection[Row], tickers: list[str], rated: str) -> dict[str, float | None]:
+    """Each ticker's 50-day average volume on the rated date, from the 50 bars before it."""
+    rows = conn.execute(
+        f"""SELECT ticker, volume FROM (
+                SELECT ticker, volume, ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY date DESC) AS n
+                FROM daily_bars WHERE ticker = ANY(%s) AND date < %s
+            ) recent
+            WHERE n <= {rs.VOLUME_WINDOW}""",
+        (tickers, rated),
+    ).fetchall()
+    volumes: dict[str, list[float]] = {t: [] for t in tickers}
+    for r in rows:
+        volumes[r["ticker"]].append(r["volume"])
+    return {t: rs.avg_volume_50d(v, len(v)) for t, v in volumes.items()}
 
 
 # Declared before /api/rs/{ticker}, which would otherwise take "benchmark" as a ticker
@@ -100,6 +117,7 @@ def rs_benchmark():
         rows = conn.execute(
             "SELECT close FROM daily_bars WHERE ticker = %s AND date <= %s ORDER BY date", (BENCHMARK, rated)
         ).fetchall()
+        vol_50d = volume_averages(conn, [BENCHMARK], rated)[BENCHMARK]
     closes = [r["close"] for r in rows]
     return {
         "ticker": BENCHMARK,
@@ -107,6 +125,7 @@ def rs_benchmark():
         "date": rated,
         "close": closes[-1],
         **rs.period_returns(closes, len(closes) - 1),
+        "vol_50d": vol_50d,
     }
 
 
@@ -116,6 +135,11 @@ def rs_blurb(ticker: str):
     try:
         with pool().connection() as conn:
             blurb = current_blurb(conn, ticker)
+            if blurb is not None:
+                # On the latest rated date, like the Market condition, so it matches the table's 50DayVol
+                rated = conn.execute("SELECT MAX(date) FROM rs_ratings").fetchone()[0]
+                avg = volume_averages(conn, [ticker], rated)[ticker]
+                blurb["high_volume"] = None if avg is None else avg * rs.HIGH_VOLUME_MULTIPLE
     # The Blurb run creates the tables, so a database it hasn't run against has none yet
     except psycopg.errors.UndefinedTable:
         blurb = None

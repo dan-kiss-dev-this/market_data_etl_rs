@@ -94,3 +94,13 @@ def test_period_returns_look_back_63_and_252_trading_days():
 
 def test_period_returns_need_252_prior_bars():
     assert rs.period_returns(flat(100.0, N - 1), N - 2) is None
+
+
+def test_avg_volume_50d_averages_the_50_bars_before_the_day():
+    volumes = [1.0] * 10 + [100.0] * 50 + [9999.0]
+    assert rs.avg_volume_50d(volumes, 60) == pytest.approx(100.0)
+
+
+def test_avg_volume_50d_needs_50_prior_bars():
+    assert rs.avg_volume_50d([100.0] * 50, 49) is None
+    assert rs.avg_volume_50d([100.0] * 50, 50) == pytest.approx(100.0)
